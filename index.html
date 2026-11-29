@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jídelníčky – Penzion Na Devítce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hravá, barevná kuchyňská nástěnka pro babičku.
+   IDEA: kuchařská tabule – vlevo zásobník jídel (kartičky), vpravo týden pobytu, kam se kartičky přetahují.
+   PICTURE: plánovací tabule je sama obrazem; barevné štítky skupin.
+   COLOUR and TYPE: sytě žlutá kuchyň, inkoustová modř, každá skupina svou barvou; Fredoka + Nunito.
+   LAYOUT: dva sloupce na počítači (seznam 400 px, tabule zbytek), pod 900 px pod sebou. */
+:root{
+  --bg:#FFF6DC; --paper:#FFFFFF; --ink:#1D1440; --muted:#5B5380; --line:#1D1440;
+  --yellow:#FFC400; --pink:#E6246B; --blue:#2457F5; --green:#0A9E5C; --orange:#F26A00; --purple:#7B2FF2;
+  --soft:#FFF0B8; --danger:#D7263D;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:3px solid var(--ink);background:var(--paper);border-radius:999px;padding:7px 16px;font-weight:800;min-height:44px}
+button:hover{background:var(--yellow)}
+button.primary{background:var(--blue);color:#fff}
+button.primary:hover{background:#1a40c0}
+button.danger{background:var(--danger);color:#fff}
+button.small{min-height:34px;padding:3px 12px;font-size:.9rem;border-width:2px}
+button.ghost{border-color:transparent;background:transparent}
+button.ghost:hover{background:var(--soft)}
+input,select{border:3px solid var(--ink);border-radius:14px;padding:8px 12px;background:#fff;font-size:16px;min-height:44px}
+input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.hidden{display:none!important}
+
+/* hlavička */
+header.top{background:var(--ink);color:#fff;padding:12px max(2vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header.top h1{font-size:1.9rem}
+header.top h1 span{color:var(--yellow)}
+header.top .who{margin-left:auto;font-weight:700;opacity:.9;font-size:.95rem}
+header.top button{background:transparent;color:#fff;border-color:#fff}
+header.top button:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+
+/* přihlášení */
+.login{max-width:440px;margin:8vh auto;background:var(--paper);border:3px solid var(--ink);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:8px 8px 0 var(--yellow)}
+.login h2{font-size:2rem}
+.login p{margin:0;color:var(--muted)}
+.login label{font-weight:800;display:flex;flex-direction:column;gap:4px}
+.msg{font-weight:700;color:var(--danger);min-height:1.2em}
+
+/* rozvržení */
+.layout{display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;padding:20px max(2vw,16px) 60px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--paper);border:3px solid var(--ink);border-radius:24px;padding:16px}
+.dishpanel{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;gap:10px}
+@media(max-width:900px){.dishpanel{position:static;max-height:none}}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row > input{flex:1 1 160px}
+.hint{color:var(--muted);font-size:.9rem;font-weight:600;margin:0}
+
+/* seznam jídel */
+.dishes{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 4px 2px 2px;flex:1}
+details.dish{border:2px solid var(--ink);border-radius:16px;background:#fff}
+details.dish[open]{box-shadow:4px 4px 0 var(--yellow)}
+details.dish > summary{list-style:none;cursor:grab;padding:9px 12px;display:flex;gap:8px;align-items:center}
+details.dish > summary::-webkit-details-marker{display:none}
+details.dish > summary::before{content:"▸";font-family:var(--display);font-weight:700;width:24px;height:24px;flex:none;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+details.dish[open] > summary::before{content:"▾"}
+.dish .nm{font-weight:800;flex:1;line-height:1.25}
+.dish .cnt{font-size:.8rem;font-weight:800;color:var(--muted);white-space:nowrap}
+.dish .add{min-height:32px;padding:0 10px;border-width:2px;font-size:.85rem}
+.dish .body{padding:4px 12px 12px;display:flex;flex-direction:column;gap:10px}
+.recent{font-size:.8rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#FFD6E2;color:#8A0A35;white-space:nowrap}
+.recent.ok{background:#C9F5DF;color:#05603A}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:none;border-radius:999px;padding:3px 11px;min-height:30px;font-size:.85rem;font-weight:800;color:#fff;background:var(--c)}
+.chip:hover{filter:brightness(1.1);background:var(--c)}
+.chip.arch{opacity:.55}
+.chip[aria-expanded=true]{box-shadow:0 0 0 3px var(--ink)}
+.dates{margin:0;padding:8px 12px;border-left:6px solid var(--c);background:var(--bg);border-radius:0 12px 12px 0;list-style:none;font-size:.92rem}
+.dates li{padding:1px 0}
+.dates b{font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.empty{color:var(--muted);font-weight:700;text-align:center;padding:20px 8px}
+
+/* tabule */
+.board{display:flex;flex-direction:column;gap:16px}
+.groupbar{display:flex;flex-wrap:wrap;gap:8px}
+.gbtn{border-color:var(--c);color:var(--ink);background:#fff}
+.gbtn:hover{background:color-mix(in srgb,var(--c) 18%,#fff)}
+.gbtn[aria-pressed=true]{background:var(--c);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.controls label{font-weight:800;display:flex;flex-direction:column;gap:3px;font-size:.9rem}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.day{background:#fff;border:3px solid var(--ink);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.day header{background:var(--c,var(--blue));color:#fff;padding:9px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.day header h3{font-size:1.3rem}
+.day header span{font-weight:800;font-variant-numeric:tabular-nums}
+.slots{padding:10px;display:flex;flex-direction:column;gap:8px}
+.slot{border:2px dashed #B8B0D8;border-radius:14px;min-height:54px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;transition:background .15s}
+.slot.soup{background:#FFF8E0}
+.slot .lbl{font-size:.75rem;font-weight:800;color:var(--muted);text-transform:none}
+.slot.over{background:#DDE6FF;border-color:var(--blue)}
+.slot.filled{border-style:solid;border-color:var(--ink)}
+.placed{display:flex;gap:6px;align-items:flex-start}
+.placed .pn{font-weight:800;flex:1;cursor:grab;line-height:1.25}
+.placed .x{min-height:28px;width:28px;padding:0;border-width:2px;flex:none;line-height:1}
+.side{border-width:2px;min-height:34px;padding:4px 8px;font-size:.9rem;border-radius:10px;width:100%}
+.warn{font-size:.78rem;font-weight:800;color:#8A0A35}
+.addvar{align-self:flex-start}
+@media (prefers-reduced-motion: reduce){.slot{transition:none}}
+
+/* dialog */
+dialog{border:3px solid var(--ink);border-radius:26px;padding:0;max-width:min(640px,94vw);width:100%;box-shadow:10px 10px 0 var(--yellow)}
+dialog::backdrop{background:rgba(29,20,64,.45)}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:14px;max-height:85vh;overflow:auto}
+.dlg h2{font-size:1.6rem}
+.grow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:2px solid var(--ink);border-radius:16px}
+.grow input[type=color]{width:48px;padding:2px;min-height:40px}
+.grow input[type=text]{flex:1 1 140px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:999px;font-weight:800;z-index:50;box-shadow:4px 4px 0 var(--yellow)}
+.saving{font-size:.85rem;font-weight:800;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Jídel<span>níčky</span></h1>
+  <span class="who" id="who"></span>
+  <button type="button" id="btnGroups" class="hidden">Skupiny</button>
+  <button type="button" id="btnBackup" class="hidden">Záloha do Excelu</button>
+  <button type="button" id="btnLogout" class="hidden">Odhlásit</button>
+</header>
+
+<section id="loginView" class="login hidden" aria-labelledby="lt">
+  <h2 id="lt">Přihlášení</h2>
+  <p>Stejný e-mail a heslo jako do recepce.</p>
+  <form id="loginForm" class="row" style="flex-direction:column;align-items:stretch">
+    <label>E-mail <input type="email" id="lEmail" autocomplete="username" required></label>
+    <label>Heslo <input type="password" id="lPass" autocomplete="current-password" required></label>
+    <button type="submit" class="primary">Přihlásit</button>
+  </form>
+  <button type="button" id="btnGoogle">Přihlásit přes Google</button>
+  <div class="msg" id="loginMsg" role="alert"></div>
+</section>
+
+<section id="denyView" class="login hidden">
+  <h2>Bez přístupu</h2>
+  <p>Tento účet nemá k jídelníčkům přístup. Odhlas se a přihlas jiným účtem.</p>
+  <button type="button" id="btnLogout2">Odhlásit</button>
+</section>
+
+<main id="appView" class="layout hidden">
+  <aside class="panel dishpanel" aria-label="Seznam jídel">
+    <div class="tabs" role="group" aria-label="Druh jídla">
+      <button type="button" data-kind="main" aria-pressed="true">Hlavní jídla</button>
+      <button type="button" data-kind="soup" aria-pressed="false">Polévky</button>
+    </div>
+    <div class="row">
+      <input type="search" id="q" placeholder="Hledat jídlo…" aria-label="Hledat jídlo">
+      <select id="sort" aria-label="Řazení">
+        <option value="az">Abecedně</option>
+        <option value="long">Nejdéle nevařené pro skupinu</option>
+        <option value="often">Nejčastější</option>
+      </select>
+    </div>
+    <p class="hint">Jídlo chyť myší a přetáhni do dne vpravo. Kliknutím ho rozbalíš a uvidíš, kdo ho měl. Štítek u jídla ukazuje, kdy ho měla vybraná skupina naposledy: <span class="recent">růžový</span> = nedávno, <span class="recent ok">zelený</span> = dávno.</p>
+    <div class="dishes" id="dishList"></div>
+    <form id="newDish" class="row">
+      <input type="text" id="newDishName" placeholder="Nové jídlo…" aria-label="Název nového jídla" maxlength="120">
+      <button type="submit" class="small">Přidat</button>
+    </form>
+  </aside>
+
+  <section class="board" aria-label="Plánování">
+    <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="font-size:1.5rem">Pro koho vaříme</h2>
+      <div class="groupbar" id="groupBar"></div>
+      <div class="controls">
+        <label>První den <input type="date" id="start"></label>
+        <label>Počet dní <select id="ndays"></select></label>
+        <button type="button" id="prev" class="small" aria-label="O týden dřív">◀ týden</button>
+        <button type="button" id="next" class="small" aria-label="O týden později">týden ▶</button>
+        <span class="saving" id="saving" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="panel row" style="justify-content:space-between">
+      <p class="hint" style="flex:1 1 260px">Hotový jídelníček stáhni do Excelu ve stejné podobě, jakou posíláš paní sekretářce.</p>
+      <button type="button" id="btnCopy">Kopírovat text</button>
+      <button type="button" id="btnExport" class="primary">Stáhnout Excel</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlgGroups" aria-labelledby="dgT"><div class="dlg">
+  <h2 id="dgT">Skupiny</h2>
+  <div id="gActive" style="display:flex;flex-direction:column;gap:8px"></div>
+  <form id="gNew" class="grow">
+    <input type="color" id="gNewColor" value="#E6246B" aria-label="Barva nové skupiny">
+    <input type="text" id="gNewName" placeholder="Název nové skupiny" maxlength="60" aria-label="Název nové skupiny">
+    <button type="submit" class="small primary">Přidat skupinu</button>
+  </form>
+  <details><summary style="font-weight:800;cursor:pointer">Archiv skupin</summary>
+    <div id="gArch" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+  </details>
+  <div class="row" style="justify-content:flex-end"><button type="button" data-close>Zavřít</button></div>
+</div></dialog>
+
+<dialog id="dlgAsk" aria-labelledby="daT"><div class="dlg">
+  <h2 id="daT"></h2>
+  <p id="daText" style="margin:0"></p>
+  <div id="daExtra"></div>
+  <div class="row" style="justify-content:flex-end">
+    <button type="button" id="daNo">Zpět</button>
+    <button type="button" id="daYes" class="danger">Ano</button>
+  </div>
+</div></dialog>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+{
+const SB_URL='https://bnckyiveqebzzzxuoluj.supabase.co';
+const SB_KEY='sb_publishable_9-08pVFy82_mNy3rRVh-6w_gUZwOe3I';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+const WD=['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'];
+const MON=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={groups:[],dishes:[],items:[],kind:'main',groupId:null,start:null,ndays:3,openChip:null};
+
+/* ---------- pomocné ---------- */
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.add('hidden'),2600)}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function parseIso(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function addDays(s,n){const d=parseIso(s);d.setDate(d.getDate()+n);return iso(d)}
+function fmtDate(s){const d=parseIso(s);return d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear()}
+function whenText(it){
+  if(it.served_on){const d=parseIso(it.served_on);return fmtDate(it.served_on)+' ('+WD[d.getDay()]+')'}
+  if(it.month){const [y,m]=it.month.split('-');return MON[+m-1]+' '+y+(it.weekday?', '+it.weekday:'')}
+  return 'bez data'+(it.weekday?', '+it.weekday:'');
+}
+// řadicí klíč: přesné datum, jinak polovina měsíce
+function whenKey(it){if(it.served_on)return it.served_on;if(it.month)return it.month+'-15';return '0000-00-00'}
+const groupById=id=>S.groups.find(g=>g.id===id);
+const dishById=id=>S.dishes.find(d=>d.id===id);
+function saving(on){$('#saving').textContent=on?'Ukládám…':'Uloženo'}
+async function guard(p,okMsg){
+  saving(true);
+  const {data,error}=await p;
+  if(error){console.error(error);toast('Nepovedlo se uložit: '+(error.message||'chyba'));saving(false);throw error}
+  saving(false);if(okMsg)toast(okMsg);return data;
+}
+function ask(title,text,yes='Ano',extraHtml=''){
+  return new Promise(res=>{
+    const d=$('#dlgAsk');$('#daT').textContent=title;$('#daText').textContent=text;$('#daExtra').innerHTML=extraHtml;$('#daYes').textContent=yes;
+    const done=v=>{d.close();$('#daYes').onclick=$('#daNo').onclick=null;res(v)};
+    $('#daYes').onclick=()=>done(true);$('#daNo').onclick=()=>done(false);d.onclose=()=>res(false);
+    d.showModal();
+  });
+}
+
+/* ---------- přihlášení ---------- */
+function show(v){['#loginView','#denyView','#appView'].forEach(s=>$(s).classList.toggle('hidden',s!==v));
+  ['#btnGroups','#btnBackup'].forEach(s=>$(s).classList.toggle('hidden',v!=='#appView'));
+  $('#btnLogout').classList.toggle('hidden',v==='#loginView');}
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#loginMsg').textContent='';
+  const {error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});
+  if(error)$('#loginMsg').textContent='Přihlášení se nepovedlo. Zkontroluj e-mail a heslo.';
+});
+$('#btnGoogle').addEventListener('click',()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}));
+const logout=async()=>{await sb.auth.signOut();location.reload()};
+$('#btnLogout').addEventListener('click',logout);$('#btnLogout2').addEventListener('click',logout);
+
+let booted=false;
+async function onSession(session){
+  if(!session){show('#loginView');$('#who').textContent='';return}
+  $('#who').textContent=session.user.email;
+  const {data:ok}=await sb.rpc('jd_is_admin');
+  if(!ok){show('#denyView');return}
+  show('#appView');
+  if(!booted){booted=true;await loadAll();initBoard();}
+}
+sb.auth.onAuthStateChange((_e,s)=>{setTimeout(()=>onSession(s),0)});
+
+/* ---------- data ---------- */
+async function fetchAll(table,order){
+  let out=[],from=0;
+  for(;;){const {data,error}=await sb.from(table).select('*').order(order).range(from,from+999);
+    if(error){toast('Nepodařilo se načíst data.');throw error}
+    out=out.concat(data);if(data.length<1000)break;from+=1000}
+  return out;
+}
+async function loadAll(){
+  [S.groups,S.dishes,S.items]=await Promise.all([fetchAll('jd_groups','sort'),fetchAll('jd_dishes','name'),fetchAll('jd_items','created_at')]);
+}
+
+/* ---------- seznam jídel ---------- */
+function historyOf(dishId){return S.items.filter(i=>i.dish_id===dishId)}
+function lastFor(dishId,groupId){
+  let best=null;for(const i of S.items){if(i.dish_id===dishId&&i.group_id===groupId&&(!best||whenKey(i)>whenKey(best)))best=i}return best;
+}
+function recencyBadge(dishId){
+  if(!S.groupId)return '';
+  const l=lastFor(dishId,S.groupId);const g=groupById(S.groupId);
+  if(!l)return '';
+  // čerstvé = do 60 dnů před prvním dnem plánu (podle přesného data nebo měsíce)
+  const ref=S.start||iso(new Date());
+  const diff=(parseIso(ref)-parseIso(whenKey(l)))/864e5;
+  const cls=diff<=60&&diff>=-60?'recent':'recent ok';
+  return `<span class="${cls}" title="${esc(g.name)} naposledy: ${esc(whenText(l))}">${esc(shortWhen(l))}</span>`;
+}
+function shortWhen(it){
+  if(it.served_on){const d=parseIso(it.served_on);return d.getDate()+'. '+(d.getMonth()+1)+'. '+String(d.getFullYear()).slice(2)}
+  if(it.month){const [y,m]=it.month.split('-');return MON[+m-1].slice(0,3)+' '+y.slice(2)}
+  return 'bez data';
+}
+function renderDishes(){
+  const q=$('#q').value.trim().toLowerCase();
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const nq=norm(q);
+  let list=S.dishes.filter(d=>d.kind===S.kind&&(!q||norm(d.name).includes(nq)));
+  const cnt={};for(const i of S.items)cnt[i.dish_id]=(cnt[i.dish_id]||0)+1;
+  const sort=$('#sort').value;
+  if(sort==='often')list.sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)||a.name.localeCompare(b.name,'cs'));
+  else if(sort==='long'&&S.groupId){list.sort((a,b)=>{const la=lastFor(a.id,S.groupId),lb=lastFor(b.id,S.groupId);
+      const ka=la?whenKey(la):'0000',kb=lb?whenKey(lb):'0000';return ka.localeCompare(kb)||a.name.localeCompare(b.name,'cs')})}
+  else list.sort((a,b)=>a.name.localeCompare(b.name,'cs'));
+  const open=new Set([...document.querySelectorAll('details.dish[open]')].map(d=>d.dataset.id));
+  const el=$('#dishList');
+  if(!list.length){el.innerHTML=`<p class="empty">${q?'Nic takového nemám. Přidej ho dole jako nové jídlo.':'Zatím žádná jídla.'}</p>`;return}
+  el.innerHTML=list.map(d=>`<details class="dish" data-id="${d.id}" ${open.has(d.id)?'open':''}>
+    <summary draggable="true" data-drag="${d.id}"><span class="nm">${esc(d.name)}</span>${recencyBadge(d.id)}<span class="cnt">${cnt[d.id]||0}×</span>
+    <button type="button" class="add small" data-add="${d.id}" title="Přidat do prvního volného místa" aria-label="Přidat ${esc(d.name)} do plánu">+</button></summary>
+    <div class="body">${open.has(d.id)?dishBody(d):''}</div></details>`).join('');
+}
+function dishBody(d){
+  const h=historyOf(d.id);const by={};
+  for(const i of h)(by[i.group_id]=by[i.group_id]||[]).push(i);
+  const gids=Object.keys(by).sort((a,b)=>{const ga=groupById(a),gb=groupById(b);return (ga?.sort??99)-(gb?.sort??99)});
+  let chips=gids.length?`<div class="chips">${gids.map(gid=>{const g=groupById(gid);if(!g)return'';const key=d.id+'|'+gid;
+    const last=by[gid].reduce((a,b)=>whenKey(b)>whenKey(a)?b:a);
+    return `<button type="button" class="chip ${g.archived?'arch':''}" style="--c:${esc(g.color)}" data-chip="${key}" aria-expanded="${S.openChip===key}" title="Naposledy: ${esc(whenText(last))}">${esc(g.name)} · ${by[gid].length}×</button>`}).join('')}</div>`
+    :'<p class="hint">Tohle jídlo zatím nikdo neměl.</p>';
+  if(S.openChip&&S.openChip.startsWith(d.id+'|')){const gid=S.openChip.split('|')[1];const g=groupById(gid);
+    if(g&&by[gid]){const rows=by[gid].slice().sort((a,b)=>whenKey(b).localeCompare(whenKey(a)));
+      chips+=`<ul class="dates" style="--c:${esc(g.color)}">${rows.map(r=>`<li><b>${esc(whenText(r))}</b>${r.side?' – '+esc(r.side):''}</li>`).join('')}</ul>`}}
+  return chips+`<div class="tools"><button type="button" class="small" data-rename="${d.id}">Přejmenovat</button>
+    <button type="button" class="small" data-merge="${d.id}">Sloučit s…</button>
+    <button type="button" class="small" data-deldish="${d.id}">Smazat</button></div>`;
+}
+$('#dishList').addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.dish')&&d.open){d.querySelector('.body').innerHTML=dishBody(dishById(d.dataset.id))}},true);
+$('#dishList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add){e.preventDefault();quickAdd(b.dataset.add);return}
+  if(b.dataset.chip){S.openChip=S.openChip===b.dataset.chip?null:b.dataset.chip;const det=b.closest('details');det.querySelector('.body').innerHTML=dishBody(dishById(det.dataset.id));return}
+  if(b.dataset.rename){const d=dishById(b.dataset.rename);
+    const ok=await ask('Přejmenovat jídlo','Nový název:', 'Uložit',`<input type="text" id="rnInput" value="${esc(d.name)}" style="width:100%" maxlength="120">`);
+    const v=ok&&document.getElementById('rnInput').value.trim();if(!v||v===d.name)return;
+    if(S.dishes.some(x=>x.kind===d.kind&&x.name===v&&x.id!==d.id)){toast('Takové jídlo už existuje, použij Sloučit.');return}
+    await guard(sb.from('jd_dishes').update({name:v}).eq('id',d.id),'Přejmenováno');d.name=v;renderAll();return}
+  if(b.dataset.merge){const d=dishById(b.dataset.merge);
+    const opts=S.dishes.filter(x=>x.kind===d.kind&&x.id!==d.id).sort((a,c)=>a.name.localeCompare(c.name,'cs')).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+    const ok=await ask('Sloučit jídla',`„${d.name}“ zmizí a celá jeho historie se přesune pod jídlo, které vybereš:`,'Sloučit',`<select id="mgSel" style="width:100%">${opts}</select>`);
+    if(!ok)return;const to=document.getElementById('mgSel').value;
+    await guard(sb.from('jd_items').update({dish_id:to}).eq('dish_id',d.id));
+    await guard(sb.from('jd_dishes').delete().eq('id',d.id),'Sloučeno');
+    S.items.forEach(i=>{if(i.dish_id===d.id)i.dish_id=to});S.dishes=S.dishes.filter(x=>x.id!==d.id);renderAll();return}
+  if(b.dataset.deldish){const d=dishById(b.dataset.deldish);const n=historyOf(d.id).length;
+    const ok=await ask('Smazat jídlo',`Opravdu smazat „${d.name}“?`+(n?` Smaže se i jeho historie (${n}×) a zmizí z naplánovaných dnů.`:''),'Smazat');
+    if(!ok)return;await guard(sb.from('jd_dishes').delete().eq('id',d.id),'Smazáno');
+    S.dishes=S.dishes.filter(x=>x.id!==d.id);S.items=S.items.filter(i=>i.dish_id!==d.id);renderAll();return}
+});
+$('#dishList').addEventListener('dragstart',e=>{const s=e.target.closest('[data-drag]');if(!s)return;e.dataTransfer.setData('text/plain',JSON.stringify({dish:s.dataset.drag}));e.dataTransfer.effectAllowed='copyMove'});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{S.kind=b.dataset.kind;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#newDishName').placeholder=S.kind==='soup'?'Nová polévka…':'Nové jídlo…';renderDishes()}));
+$('#q').addEventListener('input',renderDishes);$('#sort').addEventListener('change',renderDishes);
+$('#newDish').addEventListener('submit',async e=>{e.preventDefault();const v=$('#newDishName').value.trim();if(!v)return;
+  if(S.dishes.some(x=>x.kind===S.kind&&x.name.toLowerCase()===v.toLowerCase())){toast('To už v seznamu je.');return}
+  const row=await guard(sb.from('jd_dishes').insert({kind:S.kind,name:v}).select().single(),'Přidáno');S.dishes.push(row);$('#newDishName').value='';$('#q').value=v;renderDishes()});
+
+/* ---------- tabule ---------- */
+function initBoard(){
+  const act=S.groups.filter(g=>!g.archived);S.groupId=act[0]?.id||null;
+  // výchozí den: nejbližší středa
+  const t=new Date();const add=(3-t.getDay()+7)%7;t.setDate(t.getDate()+add);S.start=iso(t);
+  $('#start').value=S.start;
+  $('#ndays').innerHTML=Array.from({length:14},(_,i)=>`<option value="${i+1}" ${i+1===S.ndays?'selected':''}>${i+1}</option>`).join('');
+  renderAll();
+}
+function renderAll(){renderGroups();renderBoard();renderDishes()}
+function renderGroups(){
+  const act=S.groups.filter(g=>!g.archived);
+  if(S.groupId&&!act.some(g=>g.id===S.groupId))S.groupId=act[0]?.id||null;
+  $('#groupBar').innerHTML=act.length?act.map(g=>`<button type="button" class="gbtn" style="--c:${esc(g.color)}" data-g="${g.id}" aria-pressed="${g.id===S.groupId}">${esc(g.name)}</button>`).join(''):'<p class="hint">Žádná aktivní skupina. Přidej ji tlačítkem Skupiny nahoře.</p>';
+}
+$('#groupBar').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;S.groupId=b.dataset.g;renderAll()});
+$('#start').addEventListener('change',()=>{if($('#start').value){S.start=$('#start').value;renderBoard();renderDishes()}});
+$('#ndays').addEventListener('change',()=>{S.ndays=+$('#ndays').value;renderBoard()});
+$('#prev').addEventListener('click',()=>{S.start=addDays(S.start,-7);$('#start').value=S.start;renderBoard();renderDishes()});
+$('#next').addEventListener('click',()=>{S.start=addDays(S.start,7);$('#start').value=S.start;renderBoard();renderDishes()});
+
+function dayItems(date){return S.items.filter(i=>i.group_id===S.groupId&&i.served_on===date)}
+function boardDates(){return Array.from({length:S.ndays},(_,i)=>addDays(S.start,i))}
+function renderBoard(){
+  const g=groupById(S.groupId);const el=$('#days');
+  if(!g){el.innerHTML='';return}
+  el.innerHTML=boardDates().map(date=>{
+    const its=dayItems(date);const soup=its.find(i=>i.kind==='soup');
+    const mains=its.filter(i=>i.kind==='main').sort((a,b)=>a.variant-b.variant);
+    const nVar=Math.max(3,...mains.map(m=>m.variant));
+    let slots=`<div class="slot soup ${soup?'filled':''}" data-date="${date}" data-kind="soup" data-variant="1"><span class="lbl">Polévka</span>${soup?placed(soup,date):''}</div>`;
+    for(let v=1;v<=nVar;v++){const m=mains.find(x=>x.variant===v);
+      slots+=`<div class="slot ${m?'filled':''}" data-date="${date}" data-kind="main" data-variant="${v}"><span class="lbl">${v}. jídlo</span>${m?placed(m,date):''}</div>`}
+    const d=parseIso(date);
+    return `<article class="day" style="--c:${esc(g.color)}"><header><h3>${WD[d.getDay()]}</h3><span>${d.getDate()}. ${d.getMonth()+1}.</span></header>
+      <div class="slots">${slots}<button type="button" class="small addvar" data-addvar="${date}" data-n="${nVar+1}">+ další jídlo</button></div></article>`;
+  }).join('');
+}
+function placed(it,date){
+  const d=dishById(it.dish_id);
+  // varování: stejná skupina mělo toto jídlo v posledních 60 dnech (mimo tento den)
+  let warn='';const prev=S.items.filter(i=>i.dish_id===it.dish_id&&i.group_id===it.group_id&&i.id!==it.id&&whenKey(i)<=date).sort((a,b)=>whenKey(b).localeCompare(whenKey(a)))[0];
+  if(prev){const diff=(parseIso(date)-parseIso(whenKey(prev)))/864e5;if(diff<=60)warn=`<span class="warn">Pozor, měli to i ${esc(whenText(prev))}</span>`}
+  return `<div class="placed"><span class="pn" draggable="true" data-move="${it.id}">${esc(d?.name||'?')}</span><button type="button" class="x" data-del="${it.id}" aria-label="Odebrat">×</button></div>`+
+    (it.kind==='main'?`<input class="side" data-side="${it.id}" value="${esc(it.side)}" placeholder="příloha, salát…" aria-label="Příloha">`:'')+warn;
+}
+const days=$('#days');
+days.addEventListener('dragstart',e=>{const p=e.target.closest('[data-move]');if(!p)return;e.dataTransfer.setData('text/plain',JSON.stringify({move:p.dataset.move}));e.dataTransfer.effectAllowed='move'});
+days.addEventListener('dragover',e=>{const s=e.target.closest('.slot');if(!s)return;e.preventDefault();s.classList.add('over')});
+days.addEventListener('dragleave',e=>{const s=e.target.closest('.slot');if(s&&!s.contains(e.relatedTarget))s.classList.remove('over')});
+days.addEventListener('drop',async e=>{
+  const s=e.target.closest('.slot');if(!s)return;e.preventDefault();s.classList.remove('over');
+  let p;try{p=JSON.parse(e.dataTransfer.getData('text/plain'))}catch{return}
+  await placeInto(s.dataset.date,s.dataset.kind,+s.dataset.variant,p);
+});
+async function placeInto(date,kind,variant,p){
+  const existing=S.items.find(i=>i.group_id===S.groupId&&i.served_on===date&&i.kind===kind&&i.variant===variant);
+  if(p.dish){const d=dishById(p.dish);if(!d)return;
+    if(d.kind!==kind){toast(d.kind==='soup'?'Polévku dej do řádku Polévka.':'Hlavní jídlo patří do řádků 1., 2., 3. jídlo.');return}
+    const lastSide=d.kind==='main'?(S.items.filter(i=>i.dish_id===d.id&&i.side).sort((a,b)=>whenKey(b).localeCompare(whenKey(a)))[0]?.side||''):'';
+    if(existing){const row=await guard(sb.from('jd_items').update({dish_id:d.id,side:lastSide}).eq('id',existing.id).select().single());Object.assign(existing,row)}
+    else{const row=await guard(sb.from('jd_items').insert({group_id:S.groupId,dish_id:d.id,kind,served_on:date,month:date.slice(0,7),weekday:WD[parseIso(date).getDay()],variant,side:lastSide,source:'plan'}).select().single());S.items.push(row)}
+  }else if(p.move){const it=S.items.find(i=>i.id===p.move);if(!it)return;
+    if(it.kind!==kind){toast('Polévka a hlavní jídlo mají každé svůj řádek.');return}
+    if(existing&&existing.id===it.id)return;
+    const upd={served_on:date,month:date.slice(0,7),weekday:WD[parseIso(date).getDay()],variant};
+    if(existing){ // prohodit
+      const back={served_on:it.served_on,month:it.month,weekday:it.weekday,variant:it.variant};
+      await guard(sb.from('jd_items').update(back).eq('id',existing.id));Object.assign(existing,back)}
+    await guard(sb.from('jd_items').update(upd).eq('id',it.id));Object.assign(it,upd);
+  }
+  renderBoard();renderDishes();
+}
+async function quickAdd(dishId){
+  const d=dishById(dishId);if(!S.groupId){toast('Nejdřív vyber skupinu.');return}
+  for(const date of boardDates()){
+    const its=dayItems(date);
+    if(d.kind==='soup'){if(!its.some(i=>i.kind==='soup')){await placeInto(date,'soup',1,{dish:dishId});toast('Přidáno: '+WD[parseIso(date).getDay()]);return}}
+    else for(let v=1;v<=3;v++)if(!its.some(i=>i.kind==='main'&&i.variant===v)){await placeInto(date,'main',v,{dish:dishId});toast('Přidáno: '+WD[parseIso(date).getDay()]);return}
+  }
+  toast('Všechna místa jsou plná. Přidej další den nebo jídlo.');
+}
+days.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del){const id=b.dataset.del;await guard(sb.from('jd_items').delete().eq('id',id));S.items=S.items.filter(i=>i.id!==id);renderBoard();renderDishes();return}
+  if(b.dataset.addvar){const art=b.closest('.slots');const n=+b.dataset.n;
+    art.insertBefore(Object.assign(document.createElement('div'),{className:'slot',innerHTML:`<span class="lbl">${n}. jídlo</span>`}),b).dataset.date=b.dataset.addvar;
+    const s=b.previousElementSibling;s.dataset.kind='main';s.dataset.variant=n;b.dataset.n=n+1;}
+});
+days.addEventListener('change',async e=>{const i=e.target.closest('[data-side]');if(!i)return;const it=S.items.find(x=>x.id===i.dataset.side);const v=i.value.trim();
+  await guard(sb.from('jd_items').update({side:v}).eq('id',it.id));it.side=v});
+
+/* ---------- export ---------- */
+function exportRows(){
+  const rows=[[null,null]];let any=false;
+  for(const date of boardDates()){
+    const its=dayItems(date);if(!its.length)continue;any=true;
+    const soup=its.find(i=>i.kind==='soup');const sn=soup?dishById(soup.dish_id)?.name:'';
+    const mains=its.filter(i=>i.kind==='main').sort((a,b)=>a.variant-b.variant);
+    const label=WD[parseIso(date).getDay()]+'  oběd';
+    const lines=mains.length?mains.map(m=>[sn,dishById(m.dish_id)?.name,m.side].filter(Boolean).join(', ')+','):[sn+','];
+    lines.forEach((l,k)=>rows.push([k===0?label:null,l]));rows.push([null,null]);
+  }
+  return any?rows:null;
+}
+function fileName(){const g=groupById(S.groupId);const d=parseIso(S.start);return `${g.name} ${MON[d.getMonth()]} ${String(d.getFullYear()).slice(2)}.xlsx`}
+$('#btnExport').addEventListener('click',()=>{
+  const rows=exportRows();if(!rows){toast('V plánu zatím nic není.');return}
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:18},{wch:63}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'List1');XLSX.writeFile(wb,fileName());toast('Excel je stažený');
+});
+$('#btnCopy').addEventListener('click',async()=>{
+  const rows=exportRows();if(!rows){toast('V plánu zatím nic není.');return}
+  const txt=rows.slice(1).map(r=>r[1]==null?'':(r[0]?r[0]+'\n':'')+r[1]).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  try{await navigator.clipboard.writeText(txt);toast('Zkopírováno, stačí vložit do e-mailu')}catch{toast('Kopírování nejde, použij Excel.')}
+});
+$('#btnBackup').addEventListener('click',()=>{
+  const rows=S.items.map(i=>({Skupina:groupById(i.group_id)?.name||'',Druh:i.kind==='soup'?'polévka':'hlavní jídlo',Jídlo:dishById(i.dish_id)?.name||'',Kdy:whenText(i),Datum:i.served_on||'',Měsíc:i.month||'',Den:i.weekday||'',Pořadí:i.variant,Příloha:i.side,Zdroj:i.source==='import'?'starý jídelníček':'naplánováno'}))
+    .sort((a,b)=>a.Skupina.localeCompare(b.Skupina,'cs')||(b.Datum||b.Měsíc).localeCompare(a.Datum||a.Měsíc));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Historie');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.dishes.map(d=>({Druh:d.kind==='soup'?'polévka':'hlavní jídlo',Jídlo:d.name}))),'Jídla');
+  XLSX.writeFile(wb,'Jídelníčky záloha '+iso(new Date())+'.xlsx');toast('Záloha je stažená');
+});
+
+/* ---------- skupiny ---------- */
+function renderGroupDlg(){
+  const row=g=>`<div class="grow" data-gid="${g.id}">
+    <input type="color" value="${esc(g.color)}" data-gcolor aria-label="Barva">
+    <input type="text" value="${esc(g.name)}" data-gname maxlength="60" aria-label="Název">
+    ${g.archived?`<button type="button" class="small" data-gact="restore">Obnovit</button>
+      <button type="button" class="small" data-gact="merge">Sloučit do…</button>
+      <button type="button" class="small danger" data-gact="kill">Smazat navždy</button>`
+     :`<button type="button" class="small" data-gact="merge">Sloučit do…</button><button type="button" class="small" data-gact="archive">Do archivu</button>`}</div>`;
+  $('#gActive').innerHTML=S.groups.filter(g=>!g.archived).map(row).join('')||'<p class="hint">Žádná aktivní skupina.</p>';
+  $('#gArch').innerHTML=S.groups.filter(g=>g.archived).map(row).join('')||'<p class="hint">Archiv je prázdný.</p>';
+}
+$('#btnGroups').addEventListener('click',()=>{renderGroupDlg();$('#dlgGroups').showModal()});
+$('#dlgGroups').addEventListener('click',async e=>{
+  if(e.target.matches('[data-close]')){$('#dlgGroups').close();return}
+  const b=e.target.closest('[data-gact]');if(!b)return;const g=groupById(b.closest('[data-gid]').dataset.gid);const act=b.dataset.gact;
+  if(act==='archive'){await guard(sb.from('jd_groups').update({archived:true}).eq('id',g.id),'Skupina je v archivu');g.archived=true}
+  if(act==='restore'){await guard(sb.from('jd_groups').update({archived:false}).eq('id',g.id),'Skupina je zpět');g.archived=false}
+  if(act==='merge'){const opts=S.groups.filter(x=>x.id!==g.id).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+    const n=S.items.filter(i=>i.group_id===g.id).length;
+    const ok=await ask('Sloučit skupinu',`Celá historie skupiny „${g.name}“ (${n} záznamů) se přesune do skupiny, kterou vybereš. „${g.name}“ pak zmizí.`,'Sloučit',`<select id="gmSel" style="width:100%">${opts}</select>`);
+    if(!ok)return;const to=document.getElementById('gmSel').value;
+    await guard(sb.from('jd_items').update({group_id:to}).eq('group_id',g.id));
+    await guard(sb.from('jd_groups').delete().eq('id',g.id),'Sloučeno');
+    S.items.forEach(i=>{if(i.group_id===g.id)i.group_id=to});S.groups=S.groups.filter(x=>x.id!==g.id)}
+  if(act==='kill'){const n=S.items.filter(i=>i.group_id===g.id).length;
+    const ok=await ask('Smazat navždy',`Skupina „${g.name}“ a celá její historie (${n} záznamů) se smaže. Pro jistotu napiš její název:`,'Smazat navždy',`<input type="text" id="killIn" style="width:100%" autocomplete="off">`);
+    if(!ok)return;if(document.getElementById('killIn').value.trim()!==g.name){toast('Název nesouhlasí, nic jsem nesmazala.');return}
+    await guard(sb.from('jd_groups').delete().eq('id',g.id),'Smazáno');S.groups=S.groups.filter(x=>x.id!==g.id);S.items=S.items.filter(i=>i.group_id!==g.id)}
+  renderGroupDlg();renderAll();
+});
+$('#dlgGroups').addEventListener('change',async e=>{const r=e.target.closest('[data-gid]');if(!r)return;const g=groupById(r.dataset.gid);
+  if(e.target.matches('[data-gcolor]')){await guard(sb.from('jd_groups').update({color:e.target.value}).eq('id',g.id));g.color=e.target.value}
+  if(e.target.matches('[data-gname]')){const v=e.target.value.trim();if(!v){e.target.value=g.name;return}
+    if(S.groups.some(x=>x.name===v&&x.id!==g.id)){toast('Takové jméno už má jiná skupina.');e.target.value=g.name;return}
+    await guard(sb.from('jd_groups').update({name:v}).eq('id',g.id),'Uloženo');g.name=v}
+  renderAll()});
+$('#gNew').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gNewName').value.trim();if(!v)return;
+  if(S.groups.some(x=>x.name===v)){toast('Taková skupina už je.');return}
+  const row=await guard(sb.from('jd_groups').insert({name:v,color:$('#gNewColor').value,sort:S.groups.length}).select().single(),'Skupina přidána');
+  S.groups.push(row);$('#gNewName').value='';renderGroupDlg();renderAll()});
+}
+</script>
+</body>
+</html>
