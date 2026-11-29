@@ -63,6 +63,11 @@ header.top button:hover{background:var(--yellow);color:var(--ink);border-color:v
 .tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row > input{flex:1 1 160px}
+.infoWrap{position:relative;display:inline-block;margin:2px 0 6px}
+.info{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--muted);background:#fff;color:var(--muted);font:800 .85rem/1 inherit;font-family:inherit;font-style:italic;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.info:hover,.info[aria-expanded="true"]{background:var(--muted);color:#fff}
+.infoPop{display:none;position:absolute;left:0;top:30px;z-index:30;width:min(340px,80vw);padding:10px 12px;border-radius:12px;background:#fff;border:2px solid var(--muted);box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:.9rem;font-weight:600;line-height:1.4;color:#222}
+.infoWrap.open .infoPop{display:block}
 .hint{color:var(--muted);font-size:.9rem;font-weight:600;margin:0}
 
 /* seznam jídel */
@@ -171,7 +176,7 @@ dialog::backdrop{background:rgba(29,20,64,.45)}
         <option value="often">Nejčastější</option>
       </select>
     </div>
-    <p class="hint">Jídlo chyť myší a přetáhni do dne vpravo. Kliknutím ho rozbalíš a uvidíš, kdo ho měl. Štítek u jídla ukazuje, kdy ho měla vybraná skupina naposledy: <span class="recent">růžový</span> = nedávno, <span class="recent ok">zelený</span> = dávno.</p>
+    <div class="infoWrap"><button type="button" class="info" aria-label="Nápověda" aria-expanded="false">i</button><div class="infoPop" role="note">Jídlo chyť myší a přetáhni do dne vpravo. Kliknutím ho rozbalíš a uvidíš, kdo ho měl. Štítek u jídla ukazuje, kdy ho měla vybraná skupina naposledy: <span class="recent">růžový</span> = nedávno, <span class="recent ok">zelený</span> = dávno.</div></div>
     <div class="dishes" id="dishList"></div>
     <form id="newDish" class="row">
       <input type="text" id="newDishName" placeholder="Nové jídlo…" aria-label="Název nového jídla" maxlength="120">
@@ -193,7 +198,7 @@ dialog::backdrop{background:rgba(29,20,64,.45)}
     </div>
     <div class="days" id="days"></div>
     <div class="panel row" style="justify-content:space-between">
-      <p class="hint" style="flex:1 1 260px">Hotový jídelníček stáhni do Excelu ve stejné podobě, jakou posíláš paní sekretářce.</p>
+      <div class="infoWrap" style="flex:1 1 260px"><button type="button" class="info" aria-label="Nápověda" aria-expanded="false">i</button><div class="infoPop" role="note">Hotový jídelníček stáhni do Excelu ve stejné podobě, jakou posíláš paní sekretářce.</div></div>
       <button type="button" id="btnCopy">Kopírovat text</button>
       <button type="button" id="btnExport" class="primary">Stáhnout Excel</button>
     </div>
@@ -556,6 +561,8 @@ $('#gNew').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gN
   const row=await guard(sb.from('jd_groups').insert({name:v,color:$('#gNewColor').value,sort:S.groups.length}).select().single(),'Skupina přidána');
   S.groups.push(row);$('#gNewName').value='';renderGroupDlg();renderAll()});
 }
+document.addEventListener('click',e=>{const b=e.target.closest('.info');document.querySelectorAll('.infoWrap.open').forEach(w=>{if(!b||w!==b.parentNode){w.classList.remove('open');w.querySelector('.info').setAttribute('aria-expanded','false')}});if(b){const w=b.parentNode,o=w.classList.toggle('open');b.setAttribute('aria-expanded',o)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.infoWrap.open').forEach(w=>{w.classList.remove('open');w.querySelector('.info').setAttribute('aria-expanded','false')})});
 </script>
 </body>
 </html>
