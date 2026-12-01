@@ -71,6 +71,9 @@ header.top button:hover{background:var(--yellow);color:var(--ink);border-color:v
 .info:hover,.info[aria-expanded="true"]{background:var(--blue);color:#fff}
 .infoPop{display:none;position:absolute;left:0;top:30px;z-index:30;width:min(340px,80vw);padding:10px 12px;border-radius:12px;background:#fff;border:3px solid var(--blue);box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:.9rem;font-weight:600;line-height:1.4;color:#222}
 .infoWrap.open .infoPop{display:block}
+.veg{font-size:.78rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#C9F5DF;color:#05603A;white-space:nowrap}
+.vegonly{display:flex;align-items:center;gap:6px;font-weight:800;font-size:.9rem}.vegonly input{min-height:0;width:22px;height:22px;accent-color:var(--green)}
+.novegwarn{font-size:.85rem;font-weight:800;color:#8A0A35;background:#FFD6E2;border-radius:12px;padding:5px 10px;margin:0}
 .hint{color:var(--muted);font-size:.9rem;font-weight:600;margin:0}
 
 /* seznam jídel */
@@ -171,6 +174,11 @@ dialog::backdrop{background:rgba(29,20,64,.45)}
       <button type="button" data-kind="main" aria-pressed="true">Hlavní jídla</button>
       <button type="button" data-kind="soup" aria-pressed="false">Polévky</button>
     </div>
+    <form id="newDish" class="row">
+      <input type="text" id="newDishName" placeholder="Nové jídlo…" aria-label="Název nového jídla" maxlength="120">
+      <label class="vegonly"><input type="checkbox" id="newDishVeg"> 🌱 bezmasé</label>
+      <button type="submit" class="small primary">Přidat</button>
+    </form>
     <div class="row">
       <input type="search" id="q" placeholder="Hledat jídlo…" aria-label="Hledat jídlo">
       <select id="sort" aria-label="Řazení">
@@ -178,13 +186,10 @@ dialog::backdrop{background:rgba(29,20,64,.45)}
         <option value="long">Nejdéle nevařené pro skupinu</option>
         <option value="often">Nejčastější</option>
       </select>
+      <label class="vegonly"><input type="checkbox" id="vegOnly"> 🌱 jen bezmasá</label>
     </div>
     <div class="infoWrap"><button type="button" class="info" aria-label="Nápověda" aria-expanded="false">i</button><div class="infoPop" role="note">Jídlo chyť myší a přetáhni do dne vpravo. Kliknutím ho rozbalíš a uvidíš, kdo ho měl. Štítek u jídla ukazuje, kdy ho měla vybraná skupina naposledy: <span class="recent">růžový</span> = nedávno, <span class="recent ok">zelený</span> = dávno.</div></div>
     <div class="dishes" id="dishList"></div>
-    <form id="newDish" class="row">
-      <input type="text" id="newDishName" placeholder="Nové jídlo…" aria-label="Název nového jídla" maxlength="120">
-      <button type="submit" class="small">Přidat</button>
-    </form>
   </aside>
 
   <section class="board" aria-label="Plánování">
@@ -339,7 +344,7 @@ function renderDishes(){
   const q=$('#q').value.trim().toLowerCase();
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const nq=norm(q);
-  let list=S.dishes.filter(d=>d.kind===S.kind&&(!q||norm(d.name).includes(nq)));
+  let list=S.dishes.filter(d=>d.kind===S.kind&&(!q||norm(d.name).includes(nq))&&(!$('#vegOnly').checked||d.vegetarian));
   const cnt={};for(const i of S.items)cnt[i.dish_id]=(cnt[i.dish_id]||0)+1;
   const sort=$('#sort').value;
   if(sort==='often')list.sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)||a.name.localeCompare(b.name,'cs'));
@@ -350,7 +355,7 @@ function renderDishes(){
   const el=$('#dishList');
   if(!list.length){el.innerHTML=`<p class="empty">${q?'Nic takového nemám. Přidej ho dole jako nové jídlo.':'Zatím žádná jídla.'}</p>`;return}
   el.innerHTML=list.map(d=>`<details class="dish" data-id="${d.id}" ${open.has(d.id)?'open':''}>
-    <summary draggable="true" data-drag="${d.id}"><span class="nm">${esc(d.name)}</span>${recencyBadge(d.id)}<span class="cnt">${cnt[d.id]||0}×</span>
+    <summary draggable="true" data-drag="${d.id}"><span class="nm">${esc(d.name)}</span>${d.vegetarian?'<span class="veg" title="Bezmasé jídlo">🌱 bezmasé</span>':''}${recencyBadge(d.id)}<span class="cnt">${cnt[d.id]||0}×</span>
     <button type="button" class="add small" data-add="${d.id}" title="Přidat do prvního volného místa" aria-label="Přidat ${esc(d.name)} do plánu">+</button></summary>
     <div class="body">${open.has(d.id)?dishBody(d):''}</div></details>`).join('');
 }
@@ -365,7 +370,8 @@ function dishBody(d){
   if(S.openChip&&S.openChip.startsWith(d.id+'|')){const gid=S.openChip.split('|')[1];const g=groupById(gid);
     if(g&&by[gid]){const rows=by[gid].slice().sort((a,b)=>whenKey(b).localeCompare(whenKey(a)));
       chips+=`<ul class="dates" style="--c:${esc(g.color)}">${rows.map(r=>`<li><b>${esc(whenText(r))}</b>${r.side?' – '+esc(r.side):''}</li>`).join('')}</ul>`}}
-  return chips+`<div class="tools"><button type="button" class="small" data-rename="${d.id}">Přejmenovat</button>
+  return chips+`<div class="tools"><button type="button" class="small" data-veg="${d.id}">${d.vegetarian?'Není bezmasé':'🌱 Je bezmasé'}</button>
+    <button type="button" class="small" data-rename="${d.id}">Přejmenovat</button>
     <button type="button" class="small" data-merge="${d.id}">Sloučit s…</button>
     <button type="button" class="small" data-deldish="${d.id}">Smazat</button></div>`;
 }
@@ -374,6 +380,7 @@ $('#dishList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add){e.preventDefault();quickAdd(b.dataset.add);return}
   if(b.dataset.chip){S.openChip=S.openChip===b.dataset.chip?null:b.dataset.chip;const det=b.closest('details');det.querySelector('.body').innerHTML=dishBody(dishById(det.dataset.id));return}
+  if(b.dataset.veg){const d=dishById(b.dataset.veg);const nv=!d.vegetarian;await guard(sb.from('jd_dishes').update({vegetarian:nv}).eq('id',d.id),nv?'Označeno jako bezmasé':'Označení bezmasé zrušeno');d.vegetarian=nv;renderAll();return}
   if(b.dataset.rename){const d=dishById(b.dataset.rename);
     const ok=await ask('Přejmenovat jídlo','Nový název:', 'Uložit',`<input type="text" id="rnInput" value="${esc(d.name)}" style="width:100%" maxlength="120">`);
     const v=ok&&document.getElementById('rnInput').value.trim();if(!v||v===d.name)return;
@@ -393,10 +400,10 @@ $('#dishList').addEventListener('click',async e=>{
 });
 $('#dishList').addEventListener('dragstart',e=>{const s=e.target.closest('[data-drag]');if(!s)return;e.dataTransfer.setData('text/plain',JSON.stringify({dish:s.dataset.drag}));e.dataTransfer.effectAllowed='copyMove'});
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{S.kind=b.dataset.kind;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#newDishName').placeholder=S.kind==='soup'?'Nová polévka…':'Nové jídlo…';renderDishes()}));
-$('#q').addEventListener('input',renderDishes);$('#sort').addEventListener('change',renderDishes);
+$('#q').addEventListener('input',renderDishes);$('#vegOnly').addEventListener('change',renderDishes);$('#sort').addEventListener('change',renderDishes);
 $('#newDish').addEventListener('submit',async e=>{e.preventDefault();const v=$('#newDishName').value.trim();if(!v)return;
   if(S.dishes.some(x=>x.kind===S.kind&&x.name.toLowerCase()===v.toLowerCase())){toast('To už v seznamu je.');return}
-  const row=await guard(sb.from('jd_dishes').insert({kind:S.kind,name:v}).select().single(),'Přidáno');S.dishes.push(row);$('#newDishName').value='';$('#q').value=v;renderDishes()});
+  const row=await guard(sb.from('jd_dishes').insert({kind:S.kind,name:v,vegetarian:$('#newDishVeg').checked}).select().single(),'Přidáno');S.dishes.push(row);$('#newDishName').value='';$('#newDishVeg').checked=false;$('#q').value=v;renderDishes()});
 
 /* ---------- tabule ---------- */
 function initBoard(){
@@ -432,8 +439,9 @@ function renderBoard(){
     for(let v=1;v<=nVar;v++){const m=mains.find(x=>x.variant===v);
       slots+=`<div class="slot ${m?'filled':''}" data-date="${date}" data-kind="main" data-variant="${v}"><span class="lbl">${v}. jídlo</span>${m?placed(m,date):''}</div>`}
     const d=parseIso(date);
+    const noVeg=mains.length&&!mains.some(m=>dishById(m.dish_id)?.vegetarian);
     return `<article class="day" style="--c:${esc(g.color)}"><header><h3>${WD[d.getDay()]}</h3><span>${d.getDate()}. ${d.getMonth()+1}.</span></header>
-      <div class="slots">${slots}<button type="button" class="small addvar" data-addvar="${date}" data-n="${nVar+1}">+ další jídlo</button></div></article>`;
+      <div class="slots">${slots}${noVeg?'<p class="novegwarn">Chybí bezmasé jídlo 🌱</p>':''}<button type="button" class="small addvar" data-addvar="${date}" data-n="${nVar+1}">+ další jídlo</button></div></article>`;
   }).join('');
 }
 function placed(it,date){
@@ -441,7 +449,7 @@ function placed(it,date){
   // varování: stejná skupina mělo toto jídlo v posledních 60 dnech (mimo tento den)
   let warn='';const prev=S.items.filter(i=>i.dish_id===it.dish_id&&i.group_id===it.group_id&&i.id!==it.id&&whenKey(i)<=date).sort((a,b)=>whenKey(b).localeCompare(whenKey(a)))[0];
   if(prev){const diff=(parseIso(date)-parseIso(whenKey(prev)))/864e5;if(diff<=60)warn=`<span class="warn">Pozor, měli to i ${esc(whenText(prev))}</span>`}
-  return `<div class="placed"><span class="pn" draggable="true" data-move="${it.id}">${esc(d?.name||'?')}</span><button type="button" class="x" data-del="${it.id}" aria-label="Odebrat">×</button></div>`+
+  return `<div class="placed"><span class="pn" draggable="true" data-move="${it.id}">${esc(d?.name||'?')}${d?.vegetarian?' <span class="veg">🌱</span>':''}</span><button type="button" class="x" data-del="${it.id}" aria-label="Odebrat">×</button></div>`+
     (it.kind==='main'?`<input class="side" data-side="${it.id}" value="${esc(it.side)}" placeholder="příloha, salát…" aria-label="Příloha">`:'')+warn;
 }
 const days=$('#days');
@@ -498,7 +506,7 @@ function exportRows(){
     const soup=its.find(i=>i.kind==='soup');const sn=soup?dishById(soup.dish_id)?.name:'';
     const mains=its.filter(i=>i.kind==='main').sort((a,b)=>a.variant-b.variant);
     const label=WD[parseIso(date).getDay()]+'  oběd';
-    const lines=mains.length?mains.map(m=>[sn,dishById(m.dish_id)?.name,m.side].filter(Boolean).join(', ')+','):[sn+','];
+    const lines=mains.length?mains.map(m=>[sn,dishById(m.dish_id)?.name+(dishById(m.dish_id)?.vegetarian?' (bezmasé)':''),m.side].filter(Boolean).join(', ')+','):[sn+','];
     lines.forEach((l,k)=>rows.push([k===0?label:null,l]));rows.push([null,null]);
   }
   return any?rows:null;
@@ -518,7 +526,7 @@ $('#btnBackup').addEventListener('click',()=>{
   const rows=S.items.map(i=>({Skupina:groupById(i.group_id)?.name||'',Druh:i.kind==='soup'?'polévka':'hlavní jídlo',Jídlo:dishById(i.dish_id)?.name||'',Kdy:whenText(i),Datum:i.served_on||'',Měsíc:i.month||'',Den:i.weekday||'',Pořadí:i.variant,Příloha:i.side,Zdroj:i.source==='import'?'starý jídelníček':'naplánováno'}))
     .sort((a,b)=>a.Skupina.localeCompare(b.Skupina,'cs')||(b.Datum||b.Měsíc).localeCompare(a.Datum||a.Měsíc));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Historie');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.dishes.map(d=>({Druh:d.kind==='soup'?'polévka':'hlavní jídlo',Jídlo:d.name}))),'Jídla');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.dishes.map(d=>({Druh:d.kind==='soup'?'polévka':'hlavní jídlo',Jídlo:d.name,Bezmasé:d.vegetarian?'ano':''}))),'Jídla');
   XLSX.writeFile(wb,'Jídelníčky záloha '+iso(new Date())+'.xlsx');toast('Záloha je stažená');
 });
 
